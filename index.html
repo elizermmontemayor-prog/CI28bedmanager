@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PGH Neurooncology Room Reservation</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: rgba(255, 250, 243, 0.92);
+      --panel-strong: #fffaf2;
+      --ink: #23313a;
+      --muted: #6b7980;
+      --accent: #1f7a72;
+      --accent-dark: #145750;
+      --danger: #b84545;
+      --warn: #d89b2b;
+      --line: rgba(35, 49, 58, 0.1);
+      --shadow: 0 20px 45px rgba(31, 47, 61, 0.12);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top right, rgba(31, 122, 114, 0.15), transparent 32%),
+        radial-gradient(circle at bottom left, rgba(216, 155, 43, 0.18), transparent 28%),
+        linear-gradient(135deg, #f8f2e8 0%, #efe7dc 52%, #f5efe7 100%);
+      padding: 32px 18px 56px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .role-gate {
+      max-width: 760px;
+      margin: 7vh auto 0;
+      padding: 28px;
+      border-radius: 28px;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 20px;
+    }
+
+    .role-gate h1 {
+      margin: 0;
+      font-size: clamp(1.9rem, 5vw, 3rem);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .role-gate p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .role-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .role-actions button {
+      min-height: 72px;
+      border-radius: 18px;
+      font-size: 1.08rem;
+    }
+
+    .passcode-panel {
+      padding: 18px;
+      border-radius: 20px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255, 250, 243, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.46);
+      box-shadow: 0 10px 24px rgba(31, 47, 61, 0.08);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .hero {
+      margin-bottom: 24px;
+      padding: 28px;
+      border-radius: 28px;
+      background: linear-gradient(135deg, rgba(35, 49, 58, 0.96), rgba(31, 122, 114, 0.92));
+      color: #f8f6f0;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -60px -70px auto;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 720px;
+      color: rgba(248, 246, 240, 0.84);
+      line-height: 1.6;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1.3rem;
+    }
+
+    .card p.section-copy {
+      margin: 0 0 20px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    form {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 15px;
+      font: inherit;
+      color: var(--ink);
+      background: #fffdf9;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 13px 18px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .secondary {
+      background: #e9f4f1;
+      color: var(--accent-dark);
+    }
+
+    .ghost {
+      background: #fff5f5;
+      color: var(--danger);
+    }
+
+    .status {
+      min-height: 24px;
+      margin: 8px 0 0;
+      font-weight: 600;
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .status.success {
+      color: var(--accent-dark);
+    }
+
+    .preview {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+    }
+
+    .preview strong {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .pill {
+      border-radius: 999px;
+      background: #eef6f3;
+      color: var(--accent-dark);
+      padding: 8px 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .calendar-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .calendar-toolbar h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-buttons button {
+      padding: 10px 14px;
+      background: #eef2f3;
+      color: var(--ink);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .weekday,
+    .day {
+      border-radius: 16px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .weekday {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .day {
+      min-height: 92px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      text-align: left;
+      gap: 10px;
+      position: relative;
+    }
+
+    .day.muted {
+      opacity: 0.35;
+    }
+
+    .day.available {
+      box-shadow: inset 0 0 0 1px rgba(31, 122, 114, 0.1);
+    }
+
+    .day.blocked {
+      background: linear-gradient(180deg, rgba(184, 69, 69, 0.12), rgba(184, 69, 69, 0.04));
+      border-color: rgba(184, 69, 69, 0.22);
+      box-shadow: inset 0 0 0 2px var(--patient-color, rgba(184, 69, 69, 0.25));
+    }
+
+    .day.past {
+      background: linear-gradient(180deg, rgba(107, 121, 128, 0.14), rgba(107, 121, 128, 0.05));
+      border-color: rgba(107, 121, 128, 0.22);
+    }
+
+    .day.today {
+      outline: 2px solid rgba(216, 155, 43, 0.55);
+      outline-offset: 2px;
+    }
+
+    .day-number {
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .day-note {
+      font-size: 0.76rem;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    .day.blocked .day-note {
+      color: var(--patient-color, var(--danger));
+      font-weight: 700;
+    }
+
+    .booking-list {
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .notice-board {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 20px;
+      background: #fff9ef;
+      border: 1px solid rgba(216, 155, 43, 0.28);
+      display: grid;
+      gap: 14px;
+    }
+
+    .notice-board[hidden] {
+      display: none;
+    }
+
+    .notice-board h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .notice-note {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .notice-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .notice-item {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(216, 155, 43, 0.22);
+      border-radius: 18px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .booking-item {
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      border-left: 8px solid var(--patient-color, rgba(35, 49, 58, 0.1));
+      border-radius: 20px;
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+      box-shadow: inset 0 0 0 999px var(--patient-soft, transparent);
+    }
+
+    .booking-item header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .booking-item h4 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .booking-item small {
+      color: var(--muted);
+      display: block;
+      margin-top: 4px;
+    }
+
+    .patient-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex: 0 0 14px;
+      background: var(--patient-color, var(--accent));
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.75);
+    }
+
+    .patient-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .booking-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .empty {
+      padding: 20px;
+      border-radius: 20px;
+      border: 1px dashed rgba(35, 49, 58, 0.18);
+      color: var(--muted);
+      text-align: center;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .footnote {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .read-only-view .grid {
+      grid-template-columns: 1fr;
+    }
+
+    .read-only-view .admin-only {
+      display: none !important;
+    }
+
+    .read-only-banner {
+      display: none;
+      margin-bottom: 18px;
+      padding: 18px 20px;
+      border-radius: 20px;
+      background: #f1f8f6;
+      border: 1px solid rgba(31, 122, 114, 0.16);
+      color: var(--accent-dark);
+      line-height: 1.55;
+    }
+
+    .read-only-view .read-only-banner {
+      display: block;
+    }
+
+    .patient-only {
+      display: none;
+    }
+
+    .read-only-view .patient-only {
+      display: inline-flex;
+    }
+
+    @media (max-width: 920px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 20px 12px 36px;
+      }
+
+      .hero,
+      .card {
+        padding: 20px;
+      }
+
+      .calendar-grid {
+        gap: 6px;
+      }
+
+      .day {
+        min-height: 78px;
+        padding: 10px 7px;
+      }
+
+      .role-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="role-gate" id="roleGate">
+    <div>
+      <h1>Room Reservation</h1>
+      <p>Choose how you want to open the CI-28 admission calendar.</p>
+    </div>
+
+    <div class="role-actions">
+      <button class="primary" type="button" id="doctorBtn">Doctor</button>
+      <button class="secondary" type="button" id="patientBtn">Patient</button>
+    </div>
+
+    <section class="passcode-panel" id="passcodePanel" hidden>
+      <form id="passcodeForm">
+        <label>
+          Doctor Passcode
+          <input id="doctorPasscode" type="password" inputmode="text" autocomplete="current-password" placeholder="Enter passcode" required>
+        </label>
+        <div class="button-row">
+          <button class="primary" type="submit">Unlock Dashboard</button>
+        </div>
+      </form>
+      <p id="passcodeStatus" class="status" aria-live="polite"></p>
+    </section>
+  </section>
+
+  <div class="shell app-shell" id="appShell" hidden>
+    <div class="topbar">
+      <span class="pill" id="roleLabel">Read-only view</span>
+      <div class="topbar-actions">
+        <button class="secondary patient-only" type="button" id="refreshPatientBtn">Refresh</button>
+        <button class="secondary" type="button" id="switchRoleBtn">Switch Role</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <h1>Room Reservation</h1>
+      <p>
+        Reserve CI-28 for PGH Neurooncology admissions, view the blocked stay dates in calendar form,
+        and prepare reminder messages for each scheduled patient.
+      </p>
+    </section>
+
+    <section class="read-only-banner" id="readOnlyBanner">
+      This is a read-only admission calendar. You can view the shared schedule here, but reservations and changes can only be managed from the owner dashboard.
+    </section>
+
+    <main class="grid">
+      <section class="card admin-only" id="adminPanel">
+        <h2>New Reservation</h2>
+        <p class="section-copy">
+          Enter the patient details, admission date, and duration of stay. The system blocks every covered
+          date so only one reservation can exist per room day.
+        </p>
+
+        <form id="reservationForm">
+          <label>
+            Name
+            <input id="name" name="name" type="text" placeholder="Enter patient name" required>
+          </label>
+
+          <label>
+            Contact Number
+            <input id="contact" name="contact" type="tel" placeholder="e.g. 09171234567" required>
+          </label>
+
+          <label>
+            Admission Date
+            <input id="startDate" name="startDate" type="date" required>
+          </label>
+
+          <label>
+            Duration of Stay (days)
+            <input id="duration" name="duration" type="number" min="1" step="1" placeholder="Enter number of days" required>
+          </label>
+
+          <div class="button-row">
+            <button class="primary" type="submit">Save Reservation</button>
+            <button class="secondary" type="button" id="clearAllBtn">Clear All</button>
+          </div>
+        </form>
+
+        <p id="status" class="status" aria-live="polite"></p>
+
+        <div class="preview">
+          <strong>Reminder Message Preview</strong>
+          <div id="messagePreview">Select a valid admission date and duration to preview the reminder message.</div>
+        </div>
+
+        <p class="footnote">
+          This manager dashboard stores reservations in this browser. Patient view refreshes from the same saved calendar.
+          The reminder button opens your device messaging app with the contact number and message filled in.
+          Browser-only HTML cannot send an automatic SMS by itself without a connected SMS service or backend.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Scheduled Patients</h2>
+        <p class="section-copy">
+          Past dates are unavailable and occupied dates are blocked. In the manager dashboard, reservation extensions can only be done on the last day of the active stay.
+        </p>
+
+        <div class="meta">
+          <span class="pill">1 room only</span>
+          <span class="pill">No double reservation per date</span>
+          <span class="pill" id="reservationCount">0 active reservations</span>
+          <span class="pill patient-only" id="lastUpdated">Updated just now</span>
+        </div>
+
+        <div class="calendar-toolbar">
+          <h3 id="calendarTitle"></h3>
+          <div class="nav-buttons">
+            <button type="button" id="prevMonthBtn" aria-label="Previous month">Prev</button>
+            <button type="button" id="nextMonthBtn" aria-label="Next month">Next</button>
+          </div>
+        </div>
+
+        <div class="calendar-grid" id="calendar"></div>
+
+        <section class="notice-board" id="notificationBoard" hidden>
+          <h3>Moved Reservation Notifications</h3>
+          <p class="notice-note">
+            These patients were moved because an earlier reservation was extended. Use the buttons below to send the updated admission dates.
+          </p>
+          <div class="notice-list" id="notificationList"></div>
+        </section>
+
+        <div class="booking-list" id="bookingList"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const STORAGE_KEY = "pgh-neuro-room-reservations";
+    const ROLE_SESSION_KEY = "pgh-neuro-room-role";
+    const DOCTOR_PASSCODE_ENCODED = "Q0kxMDE=";
+    const SUPABASE_URL = "https://vaothceczaxjrynfdlvz.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZhb3RoY2VjemF4anJ5bmZkbHZ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2OTI5NzIsImV4cCI6MjA5MzI2ODk3Mn0.C92IzLlWrRrEIUjPKR3-C622AKnBFdLAz2HkXHOQtKY";
+    const RESERVATIONS_TABLE = "reservations";
+    const SUPABASE_ENABLED =
+      SUPABASE_ANON_KEY.length > 40 &&
+      window.supabase &&
+      typeof window.supabase.createClient === "function";
+    const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const PATIENT_COLORS = [
+      "#2a9d8f",
+      "#e76f51",
+      "#457b9d",
+      "#9c6644",
+      "#8f5bd6",
+      "#ef476f",
+      "#3a86ff",
+      "#6a994e",
+      "#ff8c42",
+      "#b56576"
+    ];
+
+    const form = document.getElementById("reservationForm");
+    const statusEl = document.getElementById("status");
+    const messagePreviewEl = document.getElementById("messagePreview");
+    const roleGateEl = document.getElementById("roleGate");
+    const appShellEl = document.getElementById("appShell");
+    const doctorBtn = document.getElementById("doctorBtn");
+    const patientBtn = document.getElementById("patientBtn");
+    const passcodePanelEl = document.getElementById("passcodePanel");
+    const passcodeForm = document.getElementById("passcodeForm");
+    const doctorPasscodeInput = document.getElementById("doctorPasscode");
+    const passcodeStatusEl = document.getElementById("passcodeStatus");
+    const switchRoleBtn = document.getElementById("switchRoleBtn");
+    const roleLabelEl = document.getElementById("roleLabel");
+    const refreshPatientBtn = document.getElementById("refreshPatientBtn");
+    const lastUpdatedEl = document.getElementById("lastUpdated");
+    const bookingListEl = document.getElementById("bookingList");
+    const calendarEl = document.getElementById("calendar");
+    const calendarTitleEl = document.getElementById("calendarTitle");
+    const reservationCountEl = document.getElementById("reservationCount");
+    const notificationBoardEl = document.getElementById("notificationBoard");
+    const notificationListEl = document.getElementById("notificationList");
+    const startDateInput = document.getElementById("startDate");
+    const durationInput = document.getElementById("duration");
+    const nameInput = document.getElementById("name");
+    const contactInput = document.getElementById("contact");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+
+    const today = startOfDay(new Date());
+    let currentRole = sessionStorage.getItem(ROLE_SESSION_KEY) || "";
+    let isReadOnlyView = currentRole === "patient";
+    let viewDate = new Date(today.getFullYear(), today.getMonth(), 1);
+    let reservations = loadReservations();
+    let movedNotifications = [];
+    let patientRefreshTimer = null;
+    let realtimeChannel = null;
+    const supabaseClient = SUPABASE_ENABLED
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    startDateInput.min = toInputDate(today);
+
+    doctorBtn.addEventListener("click", () => {
+      passcodePanelEl.hidden = false;
+      passcodeStatusEl.textContent = "";
+      doctorPasscodeInput.focus();
+    });
+
+    patientBtn.addEventListener("click", () => {
+      setRole("patient");
+    });
+
+    passcodeForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      if (!isCorrectDoctorPasscode(doctorPasscodeInput.value)) {
+        passcodeStatusEl.textContent = "Incorrect passcode.";
+        passcodeStatusEl.className = "status error";
+        doctorPasscodeInput.select();
+        return;
+      }
+
+      doctorPasscodeInput.value = "";
+      setRole("doctor");
+    });
+
+    switchRoleBtn.addEventListener("click", () => {
+      sessionStorage.removeItem(ROLE_SESSION_KEY);
+      currentRole = "";
+      isReadOnlyView = false;
+      stopPatientRealtimeRefresh();
+      stopSupabaseRealtime();
+      document.body.classList.remove("read-only-view");
+      appShellEl.hidden = true;
+      roleGateEl.hidden = false;
+      passcodePanelEl.hidden = true;
+      passcodeStatusEl.textContent = "";
+      document.title = "PGH Neurooncology Room Reservation";
+    });
+
+    refreshPatientBtn.addEventListener("click", () => {
+      refreshPatientReservations();
+    });
+
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
+      render();
+    });
+
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
+      render();
+    });
+
+    [startDateInput, durationInput].forEach((input) => {
+      input.addEventListener("input", updatePreview);
+      input.addEventListener("change", updatePreview);
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const name = nameInput.value.trim();
+      const contact = contactInput.value.trim();
+      const startDate = startDateInput.value;
+      const duration = Number(durationInput.value);
+
+      if (!name || !contact || !startDate || !duration) {
+        setStatus("Please complete all reservation fields.", "error");
+        return;
+      }
+
+      const start = parseInputDate(startDate);
+      const end = addDays(start, duration - 1);
+
+      if (start < today) {
+        setStatus("Admission date cannot be earlier than today.", "error");
+        return;
+      }
+
+      const overlap = findOverlappingReservation(start, end);
+      if (overlap) {
+        setStatus(
+          "That stay overlaps an existing reservation for " +
+          overlap.name +
+          " from " +
+          formatLongDate(overlap.startDate) +
+          " to " +
+          formatLongDate(overlap.endDate) +
+          ".",
+          "error"
+        );
+        return;
+      }
+
+      reservations.push({
+        id: crypto.randomUUID(),
+        name,
+        contact,
+        startDate: toInputDate(start),
+        endDate: toInputDate(end),
+        duration
+      });
+
+      reservations.sort((a, b) => a.startDate.localeCompare(b.startDate));
+      saveReservations();
+      form.reset();
+      startDateInput.min = toInputDate(today);
+      setStatus("Reservation saved successfully.", "success");
+      updatePreview();
+      render();
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      if (!reservations.length) {
+        setStatus("There are no reservations to clear.", "error");
+        return;
+      }
+
+      const confirmed = window.confirm("Clear all saved reservations?");
+      if (!confirmed) {
+        return;
+      }
+
+      reservations = [];
+      saveReservations();
+      setStatus("All reservations were cleared.", "success");
+      render();
+      updatePreview();
+    });
+
+    window.addEventListener("storage", (event) => {
+      if (event.key === STORAGE_KEY && isReadOnlyView) {
+        refreshPatientReservations();
+      }
+    });
+
+    function render() {
+      removeCompletedReservations();
+      renderCalendar();
+      if (!isReadOnlyView) {
+        renderNotificationBoard();
+      } else {
+        notificationBoardEl.hidden = true;
+      }
+      renderBookings();
+      reservationCountEl.textContent =
+        reservations.length + (reservations.length === 1 ? " active reservation" : " active reservations");
+    }
+
+    function renderCalendar() {
+      calendarEl.innerHTML = "";
+
+      WEEKDAYS.forEach((day) => {
+        const weekdayEl = document.createElement("div");
+        weekdayEl.className = "weekday";
+        weekdayEl.textContent = day;
+        calendarEl.appendChild(weekdayEl);
+      });
+
+      const year = viewDate.getFullYear();
+      const month = viewDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const firstWeekday = firstDay.getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const prevMonthDays = new Date(year, month, 0).getDate();
+
+      calendarTitleEl.textContent = firstDay.toLocaleDateString(undefined, {
+        month: "long",
+        year: "numeric"
+      });
+
+      for (let i = 0; i < firstWeekday; i += 1) {
+        const dayNumber = prevMonthDays - firstWeekday + i + 1;
+        calendarEl.appendChild(buildDayCell(new Date(year, month - 1, dayNumber), true));
+      }
+
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        calendarEl.appendChild(buildDayCell(new Date(year, month, day), false));
+      }
+
+      const totalCells = calendarEl.children.length - WEEKDAYS.length;
+      const trailing = (7 - (totalCells % 7)) % 7;
+
+      for (let i = 1; i <= trailing; i += 1) {
+        calendarEl.appendChild(buildDayCell(new Date(year, month + 1, i), true));
+      }
+    }
+
+    function buildDayCell(date, muted) {
+      const cell = document.createElement("div");
+      const currentDay = startOfDay(new Date());
+      const booking = getReservationForDate(date);
+      const isToday = toInputDate(date) === toInputDate(currentDay);
+      const isPast = date < currentDay;
+
+      let stateClass = "available";
+      if (booking) {
+        stateClass = "blocked";
+      } else if (isPast) {
+        stateClass = "past";
+      }
+
+      cell.className = "day " + stateClass + (muted ? " muted" : "");
+      if (booking) {
+        const patientColor = getPatientColor(booking);
+        cell.style.setProperty("--patient-color", patientColor);
+      }
+      if (isToday) {
+        cell.classList.add("today");
+      }
+
+      const number = document.createElement("div");
+      number.className = "day-number";
+      number.textContent = date.getDate();
+
+      const note = document.createElement("div");
+      note.className = "day-note";
+      note.textContent = booking
+        ? "Reserved: " + booking.name
+        : isPast
+          ? "Not available"
+          : "Available";
+
+      cell.appendChild(number);
+      cell.appendChild(note);
+      return cell;
+    }
+
+    function renderNotificationBoard() {
+      notificationListEl.innerHTML = "";
+
+      if (!movedNotifications.length) {
+        notificationBoardEl.hidden = true;
+        return;
+      }
+
+      notificationBoardEl.hidden = false;
+
+      movedNotifications.forEach((notification, index) => {
+        const item = document.createElement("article");
+        item.className = "notice-item";
+        const patientColor = getPatientColor(notification);
+        item.style.borderLeft = "6px solid " + patientColor;
+
+        const summary = document.createElement("div");
+        summary.textContent =
+          notification.name +
+          " moved from " +
+          formatLongDate(notification.oldStartDate) +
+          " to " +
+          formatLongDate(notification.oldEndDate) +
+          " into " +
+          formatLongDate(notification.startDate) +
+          " to " +
+          formatLongDate(notification.endDate) +
+          ".";
+
+        const message = document.createElement("div");
+        message.textContent = buildRescheduleMessage(notification);
+
+        const actions = document.createElement("div");
+        actions.className = "booking-actions";
+
+        const sendBtn = document.createElement("button");
+        sendBtn.className = "secondary";
+        sendBtn.type = "button";
+        sendBtn.textContent = "Send Updated Schedule";
+        sendBtn.addEventListener("click", () => {
+          openSmsApp(notification, buildRescheduleMessage(notification), false);
+        });
+
+        const dismissBtn = document.createElement("button");
+        dismissBtn.className = "ghost";
+        dismissBtn.type = "button";
+        dismissBtn.textContent = "Dismiss";
+        dismissBtn.addEventListener("click", () => {
+          movedNotifications.splice(index, 1);
+          render();
+        });
+
+        actions.appendChild(sendBtn);
+        actions.appendChild(dismissBtn);
+
+        item.appendChild(summary);
+        item.appendChild(message);
+        item.appendChild(actions);
+        notificationListEl.appendChild(item);
+      });
+    }
+
+    function renderBookings() {
+      bookingListEl.innerHTML = "";
+
+      if (!reservations.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No scheduled patients yet.";
+        bookingListEl.appendChild(empty);
+        return;
+      }
+
+      reservations.forEach((reservation) => {
+        const item = document.createElement("article");
+        item.className = "booking-item";
+        const currentDay = startOfDay(new Date());
+        const isLastDay = toInputDate(currentDay) === reservation.endDate;
+        const patientColor = getPatientColor(reservation);
+        item.style.setProperty("--patient-color", patientColor);
+        item.style.setProperty("--patient-soft", hexToRgba(patientColor, 0.08));
+
+        const header = document.createElement("header");
+        const headingWrap = document.createElement("div");
+        const patientMeta = document.createElement("div");
+        patientMeta.className = "patient-meta";
+        const swatch = document.createElement("span");
+        swatch.className = "patient-swatch";
+        swatch.style.setProperty("--patient-color", patientColor);
+        const title = document.createElement("h4");
+        title.textContent = reservation.name;
+        const sub = document.createElement("small");
+        sub.textContent = isReadOnlyView
+          ? formatLongDate(reservation.startDate) +
+            " to " +
+            formatLongDate(reservation.endDate) +
+            " | " +
+            reservation.duration +
+            (reservation.duration === 1 ? " day stay" : " days stay")
+          : reservation.contact +
+            " | " +
+            formatLongDate(reservation.startDate) +
+            " to " +
+            formatLongDate(reservation.endDate) +
+            " | " +
+            reservation.duration +
+            (reservation.duration === 1 ? " day stay" : " days stay");
+
+        patientMeta.appendChild(swatch);
+        patientMeta.appendChild(title);
+        headingWrap.appendChild(patientMeta);
+        headingWrap.appendChild(sub);
+
+        header.appendChild(headingWrap);
+
+        const actions = document.createElement("div");
+        actions.className = "booking-actions";
+
+        item.appendChild(header);
+
+        if (isReadOnlyView) {
+          const patientNote = document.createElement("small");
+          patientNote.textContent =
+            "For schedule concerns or changes, please coordinate with the calendar owner.";
+          item.appendChild(patientNote);
+        }
+
+        if (!isReadOnlyView) {
+          const reminderBadge = document.createElement("span");
+          reminderBadge.className = "pill";
+          reminderBadge.style.background = hexToRgba(patientColor, 0.14);
+          reminderBadge.style.color = patientColor;
+          reminderBadge.textContent = "Send on " + formatLongDate(addDays(parseInputDate(reservation.startDate), -1));
+          header.appendChild(reminderBadge);
+
+          const preview = document.createElement("div");
+          preview.textContent = buildReminderMessage(reservation);
+          item.appendChild(preview);
+        }
+
+        if (!isReadOnlyView && !isLastDay) {
+          const extendNote = document.createElement("small");
+          extendNote.textContent =
+            "Extension becomes available on the last reservation day: " +
+            formatLongDate(reservation.endDate) +
+            ".";
+          item.appendChild(extendNote);
+        }
+
+        if (!isReadOnlyView) {
+          const reminderBtn = document.createElement("button");
+          reminderBtn.className = "secondary";
+          reminderBtn.type = "button";
+          reminderBtn.textContent = "Send Reminder Message";
+          reminderBtn.addEventListener("click", () => {
+            openSmsApp(reservation, buildReminderMessage(reservation), true);
+          });
+
+          const extendBtn = document.createElement("button");
+          extendBtn.className = "primary";
+          extendBtn.type = "button";
+          extendBtn.textContent = "Extend Reservation";
+          extendBtn.addEventListener("click", () => {
+            extendReservation(reservation.id);
+          });
+          if (!isLastDay) {
+            extendBtn.hidden = true;
+          }
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.className = "ghost";
+          deleteBtn.type = "button";
+          deleteBtn.textContent = "Delete Reservation";
+          deleteBtn.addEventListener("click", () => {
+            reservations = reservations.filter((item) => item.id !== reservation.id);
+            saveReservations();
+            setStatus("Reservation deleted.", "success");
+            render();
+          });
+
+          actions.appendChild(extendBtn);
+          actions.appendChild(reminderBtn);
+          actions.appendChild(deleteBtn);
+          item.appendChild(actions);
+        }
+
+        bookingListEl.appendChild(item);
+      });
+    }
+
+    function openSmsApp(reservation, messageText, checkReminderDate) {
+      if (checkReminderDate) {
+        const reminderDate = addDays(parseInputDate(reservation.startDate), -1);
+        const currentDay = startOfDay(new Date());
+
+        if (toInputDate(reminderDate) !== toInputDate(currentDay)) {
+          const proceed = window.confirm(
+            "This reminder is intended to be sent on " +
+            formatLongDate(reminderDate) +
+            ". Do you want to continue now?"
+          );
+          if (!proceed) {
+            return;
+          }
+        }
+      }
+
+      const message = encodeURIComponent(messageText);
+      const smsUrl = "sms:" + encodeURIComponent(reservation.contact) + "?&body=" + message;
+      window.location.href = smsUrl;
+    }
+
+    function extendReservation(reservationId) {
+      const reservation = reservations.find((item) => item.id === reservationId);
+      if (!reservation) {
+        return;
+      }
+
+      const currentDay = startOfDay(new Date());
+      if (toInputDate(currentDay) !== reservation.endDate) {
+        setStatus(
+          "Reservation extension is only available on the last day of stay: " +
+          formatLongDate(reservation.endDate) +
+          ".",
+          "error"
+        );
+        return;
+      }
+
+      const response = window.prompt(
+        "Extend " + reservation.name + "'s reservation by how many additional days?",
+        "1"
+      );
+      const extraDays = Number(response);
+
+      if (!response) {
+        return;
+      }
+
+      if (!Number.isInteger(extraDays) || extraDays < 1) {
+        setStatus("Please enter a whole number of days to extend the reservation.", "error");
+        return;
+      }
+
+      const confirmed = window.confirm(
+        "This will extend the stay and move any following reservations to the next available dates. Continue?"
+      );
+      if (!confirmed) {
+        return;
+      }
+
+      const ordered = [...reservations].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      const targetIndex = ordered.findIndex((item) => item.id === reservationId);
+      const target = ordered[targetIndex];
+      const targetStart = parseInputDate(target.startDate);
+      const targetEnd = parseInputDate(target.endDate);
+      const newEnd = addDays(targetEnd, extraDays);
+      const notifications = [];
+
+      target.endDate = toInputDate(newEnd);
+      target.duration += extraDays;
+
+      let nextAvailableStart = addDays(newEnd, 1);
+
+      for (let index = targetIndex + 1; index < ordered.length; index += 1) {
+        const current = ordered[index];
+        const originalStart = parseInputDate(current.startDate);
+        const originalEnd = parseInputDate(current.endDate);
+        const duration = current.duration;
+        let newStart = originalStart;
+
+        if (newStart <= addDays(nextAvailableStart, -1)) {
+          newStart = nextAvailableStart;
+        }
+
+        const newEndDate = addDays(newStart, duration - 1);
+
+        if (toInputDate(newStart) !== current.startDate || toInputDate(newEndDate) !== current.endDate) {
+          notifications.push({
+            id: current.id,
+            name: current.name,
+            contact: current.contact,
+            oldStartDate: current.startDate,
+            oldEndDate: current.endDate,
+            startDate: toInputDate(newStart),
+            endDate: toInputDate(newEndDate),
+            duration: current.duration
+          });
+        }
+
+        current.startDate = toInputDate(newStart);
+        current.endDate = toInputDate(newEndDate);
+        nextAvailableStart = addDays(newEndDate, 1);
+      }
+
+      reservations = ordered;
+      movedNotifications = notifications;
+      saveReservations();
+      setStatus(
+        reservation.name +
+        " was extended through " +
+        formatLongDate(target.endDate) +
+        (notifications.length ? ". Updated messages for moved patients were generated automatically below." : ". No later reservations needed to be moved."),
+        "success"
+      );
+      render();
+    }
+
+    function buildRescheduleMessage(reservation) {
+      return (
+        "Good day! This is from PGH Neurooncology. Please be informed that your admission at CI-28 has been moved to " +
+        formatLongDate(reservation.startDate) +
+        " to " +
+        formatLongDate(reservation.endDate) +
+        "."
+      );
+    }
+
+    function getPatientColor(reservation) {
+      const source = reservation.id || reservation.name || "";
+      let hash = 0;
+
+      for (let index = 0; index < source.length; index += 1) {
+        hash = (hash * 31 + source.charCodeAt(index)) >>> 0;
+      }
+
+      return PATIENT_COLORS[hash % PATIENT_COLORS.length];
+    }
+
+    function hexToRgba(hex, alpha) {
+      const value = hex.replace("#", "");
+      const expanded = value.length === 3
+        ? value.split("").map((char) => char + char).join("")
+        : value;
+      const red = parseInt(expanded.slice(0, 2), 16);
+      const green = parseInt(expanded.slice(2, 4), 16);
+      const blue = parseInt(expanded.slice(4, 6), 16);
+
+      return "rgba(" + red + ", " + green + ", " + blue + ", " + alpha + ")";
+    }
+
+    function updatePreview() {
+      const startDate = startDateInput.value;
+      const duration = Number(durationInput.value);
+
+      if (!startDate || !duration) {
+        messagePreviewEl.textContent = "Select a valid admission date and duration to preview the reminder message.";
+        return;
+      }
+
+      const reservation = {
+        name: nameInput.value.trim() || "Patient",
+        contact: contactInput.value.trim() || "Contact Number",
+        startDate,
+        endDate: toInputDate(addDays(parseInputDate(startDate), duration - 1)),
+        duration
+      };
+
+      messagePreviewEl.textContent = buildReminderMessage(reservation);
+    }
+
+    function buildReminderMessage(reservation) {
+      return (
+        "Good day! This is from PGH Neurooncology. This is a reminder that you are scheduled for admission at CI-28 on " +
+        formatLongDate(reservation.startDate) +
+        " to " +
+        formatLongDate(reservation.endDate) +
+        "."
+      );
+    }
+
+    function findOverlappingReservation(start, end) {
+      return reservations.find((reservation) => {
+        const existingStart = parseInputDate(reservation.startDate);
+        const existingEnd = parseInputDate(reservation.endDate);
+        return start <= existingEnd && end >= existingStart;
+      });
+    }
+
+    function getReservationForDate(date) {
+      return reservations.find((reservation) => {
+        const start = parseInputDate(reservation.startDate);
+        const end = parseInputDate(reservation.endDate);
+        return date >= start && date <= end;
+      });
+    }
+
+    function loadReservations() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        if (!Array.isArray(parsed)) {
+          return [];
+        }
+
+        const activeReservations = sanitizeReservations(parsed);
+        if (activeReservations.length !== parsed.length) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(activeReservations));
+        }
+
+        return activeReservations;
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveReservations() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(reservations));
+      updateLastUpdated();
+      saveSupabaseReservations();
+    }
+
+    function removeCompletedReservations() {
+      const activeReservations = reservations.filter(isActiveReservation);
+      if (activeReservations.length === reservations.length) {
+        return;
+      }
+
+      reservations = activeReservations;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(reservations));
+      updateLastUpdated();
+      saveSupabaseReservations();
+    }
+
+    function isActiveReservation(reservation) {
+      return parseInputDate(reservation.endDate) >= startOfDay(new Date());
+    }
+
+    function setRole(role) {
+      currentRole = role;
+      isReadOnlyView = role === "patient";
+      sessionStorage.setItem(ROLE_SESSION_KEY, role);
+      roleGateEl.hidden = true;
+      appShellEl.hidden = false;
+      document.body.classList.toggle("read-only-view", isReadOnlyView);
+      document.title = isReadOnlyView
+        ? "PGH Neurooncology Read-Only Admission Calendar"
+        : "PGH Neurooncology Room Reservation";
+      roleLabelEl.textContent = isReadOnlyView ? "Patient read-only view" : "Doctor manager dashboard";
+      reservations = loadReservations();
+      if (isReadOnlyView) {
+        movedNotifications = [];
+        startPatientRealtimeRefresh();
+      } else {
+        stopPatientRealtimeRefresh();
+        startSupabaseRealtime();
+      }
+      render();
+      updatePreview();
+      updateLastUpdated();
+      loadSupabaseReservations(true);
+    }
+
+    function startPatientRealtimeRefresh() {
+      stopPatientRealtimeRefresh();
+      patientRefreshTimer = window.setInterval(refreshPatientReservations, 3000);
+      startSupabaseRealtime();
+    }
+
+    function stopPatientRealtimeRefresh() {
+      if (patientRefreshTimer) {
+        window.clearInterval(patientRefreshTimer);
+        patientRefreshTimer = null;
+      }
+    }
+
+    function refreshPatientReservations() {
+      const latestReservations = loadReservations();
+      if (JSON.stringify(latestReservations) !== JSON.stringify(reservations)) {
+        reservations = latestReservations;
+        render();
+      }
+      updateLastUpdated();
+      loadSupabaseReservations(true);
+    }
+
+    async function loadSupabaseReservations(renderAfterLoad) {
+      if (!supabaseClient) {
+        return;
+      }
+
+      try {
+        const { data, error } = await supabaseClient
+          .from(RESERVATIONS_TABLE)
+          .select("id,name,contact,start_date,end_date,duration")
+          .order("start_date", { ascending: true });
+
+        if (error) {
+          throw error;
+        }
+
+        const sharedReservations = sanitizeReservations((data || []).map(fromSupabaseRow));
+        if (JSON.stringify(sharedReservations) === JSON.stringify(reservations)) {
+          return;
+        }
+
+        reservations = sharedReservations;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(reservations));
+        if (renderAfterLoad) {
+          render();
+        }
+        updateLastUpdated();
+      } catch (error) {
+        if (!isReadOnlyView) {
+          setStatus("Could not load Supabase reservations. Check the anon key and table setup.", "error");
+        }
+      }
+    }
+
+    async function saveSupabaseReservations() {
+      if (!supabaseClient) {
+        return;
+      }
+
+      try {
+        const cleanReservations = sanitizeReservations(reservations);
+        const { data: existingRows, error: loadError } = await supabaseClient
+          .from(RESERVATIONS_TABLE)
+          .select("id");
+
+        if (loadError) {
+          throw loadError;
+        }
+
+        const existingIds = new Set((existingRows || []).map((row) => row.id));
+        const activeIds = new Set(cleanReservations.map((reservation) => reservation.id));
+        const deletedIds = [...existingIds].filter((id) => !activeIds.has(id));
+
+        if (deletedIds.length) {
+          const { error: deleteError } = await supabaseClient
+            .from(RESERVATIONS_TABLE)
+            .delete()
+            .in("id", deletedIds);
+
+          if (deleteError) {
+            throw deleteError;
+          }
+        }
+
+        if (cleanReservations.length) {
+          const { error: upsertError } = await supabaseClient
+            .from(RESERVATIONS_TABLE)
+            .upsert(cleanReservations.map(toSupabaseRow), { onConflict: "id" });
+
+          if (upsertError) {
+            throw upsertError;
+          }
+        }
+      } catch (error) {
+        setStatus("Saved locally, but Supabase did not update. Check the anon key and policies.", "error");
+      }
+    }
+
+    function startSupabaseRealtime() {
+      if (!supabaseClient || realtimeChannel) {
+        return;
+      }
+
+      realtimeChannel = supabaseClient
+        .channel("reservations-live-calendar")
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: RESERVATIONS_TABLE
+          },
+          () => {
+            loadSupabaseReservations(true);
+          }
+        )
+        .subscribe();
+    }
+
+    function stopSupabaseRealtime() {
+      if (!realtimeChannel || !supabaseClient) {
+        realtimeChannel = null;
+        return;
+      }
+
+      supabaseClient.removeChannel(realtimeChannel);
+      realtimeChannel = null;
+    }
+
+    function fromSupabaseRow(row) {
+      return {
+        id: row.id,
+        name: row.name,
+        contact: row.contact || "",
+        startDate: row.start_date,
+        endDate: row.end_date,
+        duration: row.duration
+      };
+    }
+
+    function toSupabaseRow(reservation) {
+      return {
+        id: reservation.id,
+        name: reservation.name,
+        contact: reservation.contact,
+        start_date: reservation.startDate,
+        end_date: reservation.endDate,
+        duration: reservation.duration
+      };
+    }
+
+    function sanitizeReservations(items) {
+      if (!Array.isArray(items)) {
+        return [];
+      }
+
+      return items.filter((item) =>
+        item &&
+        typeof item.name === "string" &&
+        typeof item.startDate === "string" &&
+        typeof item.endDate === "string" &&
+        Number.isFinite(Number(item.duration))
+      ).map((item) => ({
+        id: typeof item.id === "string" ? item.id : crypto.randomUUID(),
+        name: item.name,
+        contact: typeof item.contact === "string" ? item.contact : "",
+        startDate: item.startDate,
+        endDate: item.endDate,
+        duration: Number(item.duration)
+      })).filter(isActiveReservation).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    }
+
+    function updateLastUpdated() {
+      if (!lastUpdatedEl) {
+        return;
+      }
+      lastUpdatedEl.textContent = "Updated " + new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function isCorrectDoctorPasscode(value) {
+      return value.trim().toUpperCase() === atob(DOCTOR_PASSCODE_ENCODED);
+    }
+
+    function setStatus(message, type) {
+      statusEl.textContent = message;
+      statusEl.className = "status " + type;
+    }
+
+    function parseInputDate(value) {
+      const [year, month, day] = value.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function toInputDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return year + "-" + month + "-" + day;
+    }
+
+    function startOfDay(date) {
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function addDays(date, days) {
+      const result = new Date(date);
+      result.setDate(result.getDate() + days);
+      return startOfDay(result);
+    }
+
+    function formatLongDate(value) {
+      const date = typeof value === "string" ? parseInputDate(value) : value;
+      return date.toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+    }
+
+    updatePreview();
+    render();
+    if (currentRole === "doctor" || currentRole === "patient") {
+      setRole(currentRole);
+    }
+  </script>
+</body>
+</html>
