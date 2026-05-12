@@ -220,6 +220,12 @@
       transform: translateY(-1px);
     }
 
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+      transform: none;
+    }
+
     .primary {
       background: var(--accent);
       color: #fff;
@@ -631,6 +637,7 @@
 
           <div class="button-row">
             <button class="primary" type="submit">Save Reservation</button>
+            <button class="secondary" type="button" id="undoBtn" disabled>Undo</button>
             <button class="secondary" type="button" id="clearAllBtn">Clear All</button>
           </div>
         </form>
@@ -736,6 +743,7 @@
     const durationInput = document.getElementById("duration");
     const nameInput = document.getElementById("name");
     const contactInput = document.getElementById("contact");
+    const undoBtn = document.getElementById("undoBtn");
     const clearAllBtn = document.getElementById("clearAllBtn");
 
     const today = startOfDay(new Date());
@@ -744,6 +752,7 @@
     let viewDate = new Date(today.getFullYear(), today.getMonth(), 1);
     let reservations = loadReservations();
     let movedNotifications = [];
+    let undoStack = [];
     let patientRefreshTimer = null;
     let realtimeChannel = null;
     const supabaseClient = SUPABASE_ENABLED
@@ -845,6 +854,7 @@
         return;
       }
 
+      rememberUndo("saved reservation");
       reservations.push({
         id: crypto.randomUUID(),
         name,
@@ -874,12 +884,15 @@
         return;
       }
 
+      rememberUndo("cleared reservations");
       reservations = [];
       saveReservations();
       setStatus("All reservations were cleared.", "success");
       render();
       updatePreview();
     });
+
+    undoBtn.addEventListener("click", undoLastChange);
 
     window.addEventListener("storage", (event) => {
       if (event.key === STORAGE_KEY && isReadOnlyView) {
@@ -898,6 +911,7 @@
       renderBookings();
       reservationCountEl.textContent =
         reservations.length + (reservations.length === 1 ? " active reservation" : " active reservations");
+      updateUndoButton();
     }
 
     function renderCalendar() {
@@ -1153,6 +1167,7 @@
           deleteBtn.type = "button";
           deleteBtn.textContent = "Delete Reservation";
           deleteBtn.addEventListener("click", () => {
+            rememberUndo("deleted reservation");
             reservations = reservations.filter((item) => item.id !== reservation.id);
             saveReservations();
             setStatus("Reservation deleted.", "success");
@@ -1230,6 +1245,7 @@
         return;
       }
 
+      rememberUndo("extended reservation");
       const ordered = [...reservations].sort((a, b) => a.startDate.localeCompare(b.startDate));
       const targetIndex = ordered.findIndex((item) => item.id === reservationId);
       const target = ordered[targetIndex];
@@ -1390,6 +1406,45 @@
       saveSupabaseReservations();
     }
 
+    function rememberUndo(action) {
+      if (isReadOnlyView) {
+        return;
+      }
+
+      undoStack.push({
+        action,
+        reservations: cloneReservations(reservations),
+        movedNotifications: cloneReservations(movedNotifications)
+      });
+
+      if (undoStack.length > 20) {
+        undoStack.shift();
+      }
+
+      updateUndoButton();
+    }
+
+    function undoLastChange() {
+      if (isReadOnlyView || !undoStack.length) {
+        return;
+      }
+
+      const previousState = undoStack.pop();
+      reservations = cloneReservations(previousState.reservations);
+      movedNotifications = cloneReservations(previousState.movedNotifications);
+      saveReservations();
+      setStatus("Undid the last change.", "success");
+      render();
+    }
+
+    function updateUndoButton() {
+      undoBtn.disabled = isReadOnlyView || !undoStack.length;
+    }
+
+    function cloneReservations(items) {
+      return JSON.parse(JSON.stringify(items));
+    }
+
     function removeCompletedReservations() {
       const activeReservations = reservations.filter(isActiveReservation);
       if (activeReservations.length === reservations.length) {
@@ -1420,11 +1475,13 @@
       reservations = loadReservations();
       if (isReadOnlyView) {
         movedNotifications = [];
+        undoStack = [];
         startPatientRealtimeRefresh();
       } else {
         stopPatientRealtimeRefresh();
         startSupabaseRealtime();
       }
+      updateUndoButton();
       render();
       updatePreview();
       updateLastUpdated();
