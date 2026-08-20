@@ -354,10 +354,20 @@
       box-shadow: inset 0 0 0 1px rgba(31, 122, 114, 0.1);
     }
 
+    .day.partial {
+      background: linear-gradient(180deg, rgba(31, 122, 114, 0.12), rgba(31, 122, 114, 0.04));
+      border-color: rgba(31, 122, 114, 0.24);
+    }
+
     .day.blocked {
       background: linear-gradient(180deg, rgba(184, 69, 69, 0.12), rgba(184, 69, 69, 0.04));
       border-color: rgba(184, 69, 69, 0.22);
       box-shadow: inset 0 0 0 2px var(--patient-color, rgba(184, 69, 69, 0.25));
+    }
+
+    .day.drop-ready {
+      outline: 3px dashed rgba(31, 122, 114, 0.55);
+      outline-offset: 3px;
     }
 
     .day.past {
@@ -379,6 +389,36 @@
       font-size: 0.76rem;
       line-height: 1.35;
       color: var(--muted);
+    }
+
+    .day-bookings {
+      display: grid;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .day-booking-chip {
+      width: 100%;
+      border-radius: 8px;
+      padding: 5px 6px;
+      background: var(--patient-soft, rgba(31, 122, 114, 0.1));
+      color: var(--patient-color, var(--accent-dark));
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .day-booking-chip[draggable="true"],
+    .booking-item[draggable="true"] {
+      cursor: grab;
+    }
+
+    .day-booking-chip[draggable="true"]:active,
+    .booking-item[draggable="true"]:active {
+      cursor: grabbing;
     }
 
     .day.blocked .day-note {
@@ -611,7 +651,7 @@
         <h2>New Reservation</h2>
         <p class="section-copy">
           Enter the patient details, admission date, and duration of stay. The system blocks every covered
-          date so only one reservation can exist per room day.
+          date so only two reservations can exist per room day.
         </p>
 
         <form id="reservationForm">
@@ -663,8 +703,8 @@
         </p>
 
         <div class="meta">
-          <span class="pill">1 room only</span>
-          <span class="pill">No double reservation per date</span>
+          <span class="pill">2 beds available</span>
+          <span class="pill">Maximum 2 reservations per date</span>
           <span class="pill" id="reservationCount">0 active reservations</span>
           <span class="pill patient-only" id="lastUpdated">Updated just now</span>
         </div>
@@ -753,6 +793,7 @@
     let reservations = loadReservations();
     let movedNotifications = [];
     let undoStack = [];
+    let draggedReservationId = null;
     let patientRefreshTimer = null;
     let realtimeChannel = null;
     const supabaseClient = SUPABASE_ENABLED
@@ -839,15 +880,11 @@
         return;
       }
 
-      const overlap = findOverlappingReservation(start, end);
-      if (overlap) {
+      const fullDate = findFullDateInRange(start, end);
+      if (fullDate) {
         setStatus(
-          "That stay overlaps an existing reservation for " +
-          overlap.name +
-          " from " +
-          formatLongDate(overlap.startDate) +
-          " to " +
-          formatLongDate(overlap.endDate) +
+          "That stay cannot be saved because both beds are already reserved on " +
+          formatLongDate(fullDate) +
           ".",
           "error"
         );
@@ -956,24 +993,46 @@
     function buildDayCell(date, muted) {
       const cell = document.createElement("div");
       const currentDay = startOfDay(new Date());
-      const booking = getReservationForDate(date);
+      const bookings = getReservationsForDate(date);
       const isToday = toInputDate(date) === toInputDate(currentDay);
       const isPast = date < currentDay;
+      const remainingBeds = Math.max(0, 2 - bookings.length);
 
       let stateClass = "available";
-      if (booking) {
+      if (bookings.length >= 2) {
         stateClass = "blocked";
+      } else if (bookings.length === 1) {
+        stateClass = "partial";
       } else if (isPast) {
         stateClass = "past";
       }
 
       cell.className = "day " + stateClass + (muted ? " muted" : "");
-      if (booking) {
-        const patientColor = getPatientColor(booking);
+      cell.dataset.date = toInputDate(date);
+      if (bookings.length) {
+        const patientColor = getPatientColor(bookings[0]);
         cell.style.setProperty("--patient-color", patientColor);
       }
       if (isToday) {
         cell.classList.add("today");
+      }
+
+      if (!isReadOnlyView && !isPast) {
+        cell.addEventListener("dragover", (event) => {
+          event.preventDefault();
+          cell.classList.add("drop-ready");
+        });
+        cell.addEventListener("dragleave", () => {
+          cell.classList.remove("drop-ready");
+        });
+        cell.addEventListener("drop", (event) => {
+          event.preventDefault();
+          cell.classList.remove("drop-ready");
+          const reservationId = event.dataTransfer.getData("text/plain") || draggedReservationId;
+          if (reservationId) {
+            moveReservationToDate(reservationId, date);
+          }
+        });
       }
 
       const number = document.createElement("div");
@@ -982,13 +1041,38 @@
 
       const note = document.createElement("div");
       note.className = "day-note";
-      note.textContent = booking
-        ? "Reserved: " + booking.name
-        : isPast
-          ? "Not available"
-          : "Available";
+      note.textContent = isPast
+        ? "Not available"
+        : bookings.length
+          ? remainingBeds + (remainingBeds === 1 ? " bed available" : " beds available")
+          : "2 beds available";
+
+      const bookingList = document.createElement("div");
+      bookingList.className = "day-bookings";
+      bookings.forEach((booking) => {
+        const patientColor = getPatientColor(booking);
+        const chip = document.createElement("div");
+        chip.className = "day-booking-chip";
+        chip.textContent = booking.name;
+        chip.title = booking.name + " | " + formatLongDate(booking.startDate) + " to " + formatLongDate(booking.endDate);
+        chip.style.setProperty("--patient-color", patientColor);
+        chip.style.setProperty("--patient-soft", hexToRgba(patientColor, 0.12));
+        if (!isReadOnlyView) {
+          chip.draggable = true;
+          chip.addEventListener("dragstart", (event) => {
+            draggedReservationId = booking.id;
+            event.dataTransfer.setData("text/plain", booking.id);
+            event.dataTransfer.effectAllowed = "move";
+          });
+          chip.addEventListener("dragend", () => {
+            draggedReservationId = null;
+          });
+        }
+        bookingList.appendChild(chip);
+      });
 
       cell.appendChild(number);
+      cell.appendChild(bookingList);
       cell.appendChild(note);
       return cell;
     }
@@ -1069,6 +1153,17 @@
       reservations.forEach((reservation) => {
         const item = document.createElement("article");
         item.className = "booking-item";
+        if (!isReadOnlyView) {
+          item.draggable = true;
+          item.addEventListener("dragstart", (event) => {
+            draggedReservationId = reservation.id;
+            event.dataTransfer.setData("text/plain", reservation.id);
+            event.dataTransfer.effectAllowed = "move";
+          });
+          item.addEventListener("dragend", () => {
+            draggedReservationId = null;
+          });
+        }
         const currentDay = startOfDay(new Date());
         const isLastDay = toInputDate(currentDay) === reservation.endDate;
         const patientColor = getPatientColor(reservation);
@@ -1131,6 +1226,10 @@
           const preview = document.createElement("div");
           preview.textContent = buildReminderMessage(reservation);
           item.appendChild(preview);
+
+          const dragHint = document.createElement("small");
+          dragHint.textContent = "Drag this reservation onto a calendar date to move the stay.";
+          item.appendChild(dragHint);
         }
 
         if (!isReadOnlyView && !isLastDay) {
@@ -1239,65 +1338,32 @@
       }
 
       const confirmed = window.confirm(
-        "This will extend the stay and move any following reservations to the next available dates. Continue?"
+        "This will extend the stay if at least one bed remains available on each added date. Continue?"
       );
       if (!confirmed) {
         return;
       }
 
-      rememberUndo("extended reservation");
-      const ordered = [...reservations].sort((a, b) => a.startDate.localeCompare(b.startDate));
-      const targetIndex = ordered.findIndex((item) => item.id === reservationId);
-      const target = ordered[targetIndex];
-      const targetStart = parseInputDate(target.startDate);
-      const targetEnd = parseInputDate(target.endDate);
-      const newEnd = addDays(targetEnd, extraDays);
-      const notifications = [];
-
-      target.endDate = toInputDate(newEnd);
-      target.duration += extraDays;
-
-      let nextAvailableStart = addDays(newEnd, 1);
-
-      for (let index = targetIndex + 1; index < ordered.length; index += 1) {
-        const current = ordered[index];
-        const originalStart = parseInputDate(current.startDate);
-        const originalEnd = parseInputDate(current.endDate);
-        const duration = current.duration;
-        let newStart = originalStart;
-
-        if (newStart <= addDays(nextAvailableStart, -1)) {
-          newStart = nextAvailableStart;
-        }
-
-        const newEndDate = addDays(newStart, duration - 1);
-
-        if (toInputDate(newStart) !== current.startDate || toInputDate(newEndDate) !== current.endDate) {
-          notifications.push({
-            id: current.id,
-            name: current.name,
-            contact: current.contact,
-            oldStartDate: current.startDate,
-            oldEndDate: current.endDate,
-            startDate: toInputDate(newStart),
-            endDate: toInputDate(newEndDate),
-            duration: current.duration
-          });
-        }
-
-        current.startDate = toInputDate(newStart);
-        current.endDate = toInputDate(newEndDate);
-        nextAvailableStart = addDays(newEndDate, 1);
+      const proposedEnd = addDays(parseInputDate(reservation.endDate), extraDays);
+      const fullDate = findFullDateInRange(addDays(parseInputDate(reservation.endDate), 1), proposedEnd, reservation.id);
+      if (fullDate) {
+        setStatus(
+          "Cannot extend because both beds are already reserved on " + formatLongDate(fullDate) + ".",
+          "error"
+        );
+        return;
       }
 
-      reservations = ordered;
-      movedNotifications = notifications;
+      rememberUndo("extended reservation");
+      reservation.endDate = toInputDate(proposedEnd);
+      reservation.duration += extraDays;
+      reservations.sort((a, b) => a.startDate.localeCompare(b.startDate));
       saveReservations();
       setStatus(
         reservation.name +
         " was extended through " +
-        formatLongDate(target.endDate) +
-        (notifications.length ? ". Updated messages for moved patients were generated automatically below." : ". No later reservations needed to be moved."),
+        formatLongDate(reservation.endDate) +
+        ".",
         "success"
       );
       render();
@@ -1366,20 +1432,76 @@
       );
     }
 
-    function findOverlappingReservation(start, end) {
-      return reservations.find((reservation) => {
-        const existingStart = parseInputDate(reservation.startDate);
-        const existingEnd = parseInputDate(reservation.endDate);
-        return start <= existingEnd && end >= existingStart;
-      });
+    function findFullDateInRange(start, end, ignoredReservationId) {
+      let current = startOfDay(start);
+      const finalDay = startOfDay(end);
+
+      while (current <= finalDay) {
+        if (getReservationsForDate(current, ignoredReservationId).length >= 2) {
+          return current;
+        }
+        current = addDays(current, 1);
+      }
+
+      return null;
     }
 
-    function getReservationForDate(date) {
-      return reservations.find((reservation) => {
+    function getReservationsForDate(date, ignoredReservationId) {
+      return reservations.filter((reservation) => {
+        if (reservation.id === ignoredReservationId) {
+          return false;
+        }
         const start = parseInputDate(reservation.startDate);
         const end = parseInputDate(reservation.endDate);
         return date >= start && date <= end;
       });
+    }
+
+    function moveReservationToDate(reservationId, date) {
+      if (isReadOnlyView) {
+        return;
+      }
+
+      const reservation = reservations.find((item) => item.id === reservationId);
+      if (!reservation) {
+        return;
+      }
+
+      const newStart = startOfDay(date);
+      const currentDay = startOfDay(new Date());
+      if (newStart < currentDay) {
+        setStatus("Reservations cannot be moved to a past date.", "error");
+        return;
+      }
+
+      const newEnd = addDays(newStart, reservation.duration - 1);
+      const fullDate = findFullDateInRange(newStart, newEnd, reservation.id);
+      if (fullDate) {
+        setStatus(
+          "Cannot move " + reservation.name + " because both beds are already reserved on " +
+          formatLongDate(fullDate) +
+          ".",
+          "error"
+        );
+        return;
+      }
+
+      if (reservation.startDate === toInputDate(newStart)) {
+        setStatus("Reservation is already scheduled to start on that date.", "error");
+        return;
+      }
+
+      rememberUndo("moved reservation");
+      reservation.startDate = toInputDate(newStart);
+      reservation.endDate = toInputDate(newEnd);
+      reservations.sort((a, b) => a.startDate.localeCompare(b.startDate));
+      saveReservations();
+      setStatus(
+        reservation.name + " was moved to " + formatLongDate(reservation.startDate) +
+        " through " + formatLongDate(reservation.endDate) + ".",
+        "success"
+      );
+      render();
     }
 
     function loadReservations() {
